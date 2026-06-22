@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz · Inspirando e criando possibilidades com sistemas inteligentes</title>
+
+  <!-- Bootstrap (apenas CSS: utilitários e formulário) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <!-- jsPDF (geração do relatório em PDF, 100% no navegador) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    /* ====================================================================
+       PALETA SENAC — espelhada do helpers_a9.py (cores oficiais)
+       ==================================================================== */
+    :root{
+      --azul:#004A8D;
+      --azul-escuro:#002E5A;
+      --azul-claro:#4B7DBC;
+      --laranja:#F7941D;
+      --laranja-claro:#FDC180;
+      --branco:#FFFFFF;
+      --quase-branco:#F7F8FA;
+      --cinza-texto:#333D4A;
+      --cinza-fraco:#7A828E;
+      --cinza-divisor:#E2E6EB;
+      --cinza-card:#F1F4F8;
+      --verde:#2E7D32;
+      --vermelho:#C62828;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      background:var(--quase-branco);
+      color:var(--cinza-texto);
+      font-family:'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+      margin:0;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    /* ---------- Cabeçalho (faixa azul com base laranja + motivo de rede) ---------- */
+    .cabecalho{
+      background:var(--azul);
+      color:#fff;
+      padding:26px 0 22px;
+      border-bottom:5px solid var(--laranja);
+      position:relative;
+      overflow:hidden;
+    }
+    .cabecalho .interno{ max-width:760px; margin:0 auto; padding:0 18px; position:relative; z-index:2; }
+    .cabecalho .kicker{
+      color:var(--laranja-claro);
+      font-weight:700; font-size:.72rem; letter-spacing:.14em;
+      text-transform:uppercase; margin:0;
+    }
+    .cabecalho h1{
+      font-size:1.32rem; font-weight:700; line-height:1.28;
+      margin:.4rem 0 0; max-width:90%;
+    }
+    .motivo{ position:absolute; right:-6px; top:-8px; width:230px; height:auto; opacity:.13; z-index:1; }
+    .motivo line{ stroke:#fff; stroke-width:1.4; }
+    .motivo circle{ fill:#fff; }
+    .motivo{ animation:respira 5s ease-in-out infinite; }
+    @keyframes respira{ 0%,100%{ opacity:.13; } 50%{ opacity:.21; } }
+    /* Entrada com vida: efeito de digitação na tela inicial */
+    .digitando{ font-size:1.06rem; font-weight:700; color:var(--azul); min-height:1.7em; margin:.3rem 0 0; }
+    .cursor{ display:inline-block; width:2px; height:1.05em; background:var(--laranja); margin-left:3px; vertical-align:text-bottom; animation:blink 1s step-end infinite; }
+    @keyframes blink{ 50%{ opacity:0; } }
+
+    /* ---------- Cartão central ---------- */
+    .wrap{ max-width:760px; margin:0 auto; padding:26px 18px 70px; }
+    .cartao{
+      position:relative;
+      background:#fff;
+      border:1px solid var(--cinza-divisor);
+      border-radius:16px;
+      padding:28px;
+      box-shadow:0 14px 38px rgba(0,46,90,.07);
+      overflow:hidden;
+    }
+
+    .tela{ display:block; }
+    .titulo-tela{ color:var(--azul); font-weight:700; font-size:1.45rem; margin:0 0 .5rem; }
+    .titulo-tela::after{
+      content:''; display:block; width:54px; height:4px;
+      background:var(--laranja); border-radius:3px; margin-top:10px;
+    }
+    .lead-tela{ color:var(--cinza-texto); font-size:1rem; line-height:1.6; margin:1.1rem 0; }
+
+    /* ---------- Aviso LGPD ---------- */
+    .aviso-lgpd{
+      background:var(--cinza-card);
+      border-left:5px solid var(--azul-claro);
+      border-radius:10px;
+      padding:14px 16px;
+      font-size:.92rem; line-height:1.55; color:var(--cinza-texto);
+      margin:1.2rem 0 1.4rem;
+    }
+    .aviso-lgpd strong{ color:var(--azul); }
+
+    /* ---------- Campo de nome ---------- */
+    .form-label{ font-weight:600; color:var(--cinza-texto); }
+    .form-control:focus{ border-color:var(--azul-claro); box-shadow:0 0 0 .2rem rgba(75,125,188,.25); }
+
+    /* ---------- Botões SENAC ---------- */
+    .btn-senac,.btn-azul,.btn-ghost{
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      font-weight:700; padding:.78rem 1.4rem; border-radius:11px;
+      border:none; cursor:pointer; transition:background .15s, transform .05s; width:100%;
+      font-size:1rem;
+    }
+    .btn-senac{ background:var(--laranja); color:#fff; }
+    .btn-senac:hover{ background:#e0850f; }
+    .btn-senac:disabled{ background:var(--laranja-claro); cursor:not-allowed; }
+    .btn-azul{ background:var(--azul); color:#fff; }
+    .btn-azul:hover{ background:var(--azul-escuro); }
+    .btn-azul:disabled{ background:#9bb6d2; cursor:not-allowed; }
+    .btn-ghost{ background:#fff; border:1.5px solid var(--azul); color:var(--azul); }
+    .btn-ghost:hover{ background:#eef5ff; }
+    .btn-senac:active,.btn-azul:active,.btn-ghost:active{ transform:translateY(1px); }
+
+    /* ---------- Progresso: REDE NEURAL (assinatura visual) ---------- */
+    .progresso{ margin-bottom:22px; }
+    .rede{ width:100%; max-width:360px; height:auto; display:block; margin:0 auto 8px; }
+    .rede line{ stroke:var(--cinza-divisor); stroke-width:2.5; transition:stroke .35s ease; }
+    .rede line.ativo{ stroke:var(--laranja); }
+    .rede circle{ fill:#fff; stroke:var(--cinza-divisor); stroke-width:2.5; transition:fill .35s ease, stroke .35s ease; }
+    .rede circle.fonte{ fill:var(--azul); stroke:var(--azul); }
+    .rede circle.ativo{ fill:var(--laranja); stroke:var(--laranja); }
+    .rede circle.atual{ stroke:var(--laranja); stroke-width:3; animation:pulso 1.5s ease-in-out infinite; }
+    .rede circle.saida.ativo{ fill:var(--verde); stroke:var(--verde); }
+    @keyframes pulso{ 0%,100%{ r:9; } 50%{ r:11.5; } }
+    .rotulo{ text-align:center; font-size:.8rem; font-weight:700; color:var(--cinza-fraco); }
+
+    /* ---------- Enunciado e opções ---------- */
+    .enunciado{ color:var(--azul); font-size:1.18rem; font-weight:700; line-height:1.4; margin:0 0 18px; }
+    .opcao{
+      display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+      background:#fff; border:1.5px solid var(--cinza-divisor); border-radius:12px;
+      padding:14px 16px; margin-bottom:12px; cursor:pointer; color:var(--cinza-texto);
+      transition:border-color .15s, background .15s; font-size:1rem;
+    }
+    .opcao:hover:not(.bloqueada){ border-color:var(--azul-claro); background:#f3f8ff; }
+    .opcao .letra{
+      flex:0 0 32px; height:32px; border-radius:8px;
+      background:var(--cinza-card); color:var(--azul);
+      display:flex; align-items:center; justify-content:center; font-weight:700;
+    }
+    .opcao .txt{ flex:1; }
+    .opcao .marca{ font-weight:700; font-size:.78rem; white-space:nowrap; }
+    .opcao.selecionada{ border-color:var(--azul); background:#eef5ff; }
+    .opcao.selecionada .letra{ background:var(--azul); color:#fff; }
+    .opcao.bloqueada{ cursor:default; }
+    .opcao.correta{ border-color:var(--verde); background:#eaf6ea; }
+    .opcao.correta .letra{ background:var(--verde); color:#fff; }
+    .opcao.correta .marca{ color:var(--verde); }
+    .opcao.incorreta{ border-color:var(--vermelho); background:#fdecec; }
+    .opcao.incorreta .letra{ background:var(--vermelho); color:#fff; }
+    .opcao.incorreta .marca{ color:var(--vermelho); }
+    .opcao.apagada{ opacity:.55; }
+
+    /* ---------- Feedback (correção) ---------- */
+    .feedback{ border-radius:12px; padding:16px 18px; margin-top:6px; border-left:5px solid; }
+    .feedback-ok{ background:#eaf6ea; border-color:var(--verde); }
+    .feedback-erro{ background:#fdecec; border-color:var(--vermelho); }
+    .feedback h3{ font-size:1rem; margin:0 0 6px; display:flex; align-items:center; gap:8px; }
+    .feedback-ok h3{ color:var(--verde); }
+    .feedback-erro h3{ color:var(--vermelho); }
+    .feedback .certa{ font-size:.95rem; margin:2px 0 6px; }
+    .feedback .expl{ color:var(--cinza-texto); font-size:.95rem; line-height:1.55; }
+    .ico{ width:20px; height:20px; flex:0 0 20px; }
+
+    /* ---------- Tela de resultado ---------- */
+    .selo-final{
+      display:inline-block; background:var(--laranja); color:#fff;
+      font-weight:700; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase;
+      padding:6px 14px; border-radius:20px; margin-bottom:14px;
+    }
+    .titulo-final{ color:var(--azul); font-size:1.35rem; font-weight:700; line-height:1.35; margin:0 0 .5rem; }
+    .titulo-final span{ color:var(--cinza-texto); font-weight:600; font-size:1.1rem; }
+    .msg-final{ color:var(--cinza-texto); line-height:1.6; margin:.8rem 0 0; }
+
+    .bloco-titulo{ color:var(--azul); font-size:1.04rem; font-weight:700; margin:1.5rem 0 .7rem; }
+
+    /* Conceitos aprendidos (foco da nova tela: aprendizado > nota) */
+    .conceitos{ list-style:none; padding:0; margin:0; }
+    .conceitos li{
+      display:flex; align-items:flex-start; gap:10px;
+      padding:10px 13px; background:var(--cinza-card); border-radius:10px;
+      margin-bottom:8px; font-weight:600; color:var(--cinza-texto);
+      animation:surge .42s ease both;
+    }
+    .conceitos .ico{ width:18px; height:18px; flex:0 0 18px; margin-top:1px; }
+    @keyframes surge{ from{ opacity:0; transform:translateX(-8px); } to{ opacity:1; transform:none; } }
+
+    /* Placar agora é secundário */
+    .placar-sec{
+      display:flex; align-items:baseline; gap:10px;
+      background:var(--cinza-card); border-radius:12px; padding:14px 16px; margin-top:1.1rem;
+    }
+    .placar-sec .num{ font-size:1.9rem; font-weight:800; color:var(--azul); line-height:1; }
+    .placar-sec .txt{ color:var(--cinza-fraco); font-weight:600; font-size:.95rem; }
+
+    /* Mitos */
+    .mito{
+      background:#fff; border:1px solid var(--cinza-divisor);
+      border-left:4px solid var(--laranja); border-radius:8px;
+      padding:11px 14px; margin-bottom:9px; font-size:.93rem; line-height:1.5;
+    }
+    .rotulo-mito{ font-weight:800; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; margin-right:6px; }
+    .rotulo-mito.x{ color:var(--vermelho); }
+    .rotulo-mito.ok{ color:var(--verde); }
+
+    /* Provocação final */
+    .provocacao{
+      background:var(--azul); color:#fff; border-radius:12px;
+      padding:15px 16px; text-align:center; margin:1.4rem 0; line-height:1.5;
+    }
+    .provocacao strong{ color:var(--laranja-claro); }
+    .nota-refazer{ text-align:center; color:var(--cinza-fraco); font-size:.82rem; margin:.7rem 0 0; }
+    .me-2{ margin-bottom:.7rem; }
+
+    /* Confete (comemoração leve com os pontinhos do SENAC) */
+    .confete-area{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+    .confete{
+      position:absolute; top:-14px; width:9px; height:9px; border-radius:50%;
+      opacity:.9; animation:cair linear forwards;
+    }
+    @keyframes cair{ to{ transform:translateY(560px) rotate(180deg); opacity:0; } }
+
+    /* Transições de entrada */
+    @keyframes fade{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+    .entra{ animation:fade .32s ease both; }
+
+    /* ---------- Acessibilidade / responsivo ---------- */
+    .opcao:focus-visible,.btn-senac:focus-visible,.btn-azul:focus-visible,.btn-ghost:focus-visible,
+    .form-control:focus-visible{ outline:3px solid var(--laranja); outline-offset:2px; }
+    @media (max-width:520px){
+      .cartao{ padding:22px 18px; }
+      .cabecalho h1{ font-size:1.15rem; }
+      .motivo{ width:170px; opacity:.1; }
+    }
+    /* Acessibilidade: respeita "reduzir movimento" desligando animações */
+    @media (prefers-reduced-motion: reduce){
+      *{ transition:none !important; animation:none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================ CABEÇALHO ============================ -->
+  <header class="cabecalho">
+    <!-- Motivo decorativo: uma pequena rede neural (identidade do tema) -->
+    <svg class="motivo" viewBox="0 0 200 120" aria-hidden="true">
+      <line x1="40" y1="30" x2="110" y2="20"/><line x1="40" y1="30" x2="110" y2="60"/><line x1="40" y1="30" x2="110" y2="100"/>
+      <line x1="40" y1="90" x2="110" y2="20"/><line x1="40" y1="90" x2="110" y2="60"/><line x1="40" y1="90" x2="110" y2="100"/>
+      <line x1="110" y1="20" x2="175" y2="55"/><line x1="110" y1="60" x2="175" y2="55"/><line x1="110" y1="100" x2="175" y2="55"/>
+      <circle cx="40" cy="30" r="5"/><circle cx="40" cy="90" r="5"/>
+      <circle cx="110" cy="20" r="5"/><circle cx="110" cy="60" r="5"/><circle cx="110" cy="100" r="5"/>
+      <circle cx="175" cy="55" r="5"/>
+    </svg>
+    <div class="interno">
+      <p class="kicker">SENAC · Oficina de Inteligência Artificial</p>
+      <h1>Inspirando e criando possibilidades com sistemas inteligentes</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="cartao">
+
+      <!-- ===================== TELA 1: REGISTRO ===================== -->
+      <section id="tela-registro" class="tela">
+        <h2 class="titulo-tela">Boas-vindas!</h2>
+        <p class="digitando" aria-hidden="true"><span id="tw-txt"></span><span class="cursor"></span></p>
+        <p class="lead-tela">
+          Este é um quiz rápido com <strong>5 perguntas</strong> sobre os fundamentos da
+          Inteligência Artificial. Mais do que acertar, a ideia é você sair daqui
+          conhecendo 5 conceitos importantes — e poder baixar um relatório em PDF para revisar.
+        </p>
+
+        <div class="aviso-lgpd">
+          <strong>Tranquilidade com seus dados.</strong> Nada é gravado nem enviado para a internet.
+          Seu nome e seu resultado ficam apenas neste navegador e desaparecem assim que você
+          recarregar ou fechar a página.
+        </div>
+
+        <label for="nome" class="form-label">Como você se chama?</label>
+        <input id="nome" type="text" class="form-control form-control-lg"
+               placeholder="Digite seu nome" autocomplete="off" maxlength="40">
+
+        <button id="btn-comecar" class="btn-senac mt-3" disabled>Começar o quiz ▸</button>
+      </section>
+
+      <!-- ===================== TELA 2: QUIZ ===================== -->
+      <section id="tela-quiz" class="tela d-none">
+        <div class="progresso">
+          <svg class="rede" id="rede" viewBox="0 0 360 64" role="img"
+               aria-label="Progresso em forma de rede neural"></svg>
+          <div class="rotulo" id="rotulo-progresso">Pergunta 1 de 5</div>
+        </div>
+
+        <div id="bloco-pergunta">
+          <h2 class="enunciado" id="enunciado"></h2>
+          <div id="opcoes"></div>
+        </div>
+
+        <div id="feedback" class="feedback d-none" role="status" aria-live="polite">
+          <h3 id="feedback-titulo"></h3>
+          <div class="certa" id="feedback-certa"></div>
+          <div class="expl" id="feedback-expl"></div>
+        </div>
+
+        <button id="btn-corrigir" class="btn-azul mt-3" disabled>Corrigir resposta</button>
+        <button id="btn-proxima" class="btn-senac mt-3 d-none">Próxima pergunta ▸</button>
+      </section>
+
+      <!-- ===================== TELA 3: RESULTADO ===================== -->
+      <section id="tela-resultado" class="tela d-none">
+        <div id="confete-area" class="confete-area" aria-hidden="true"></div>
+
+        <span class="selo-final">Oficina concluída</span>
+        <h2 class="titulo-final">
+          Bem-vindo(a) à oficina<br>
+          <span>“Inspirando e criando possibilidades com sistemas inteligentes”</span>
+        </h2>
+        <p class="msg-final" id="msg-final"></p>
+
+        <h3 class="bloco-titulo">Você acabou de conhecer 5 conceitos fundamentais de IA</h3>
+        <ul class="conceitos" id="lista-conceitos"></ul>
+
+        <div class="placar-sec">
+          <span class="num"><span id="placar-num">0</span></span>
+          <span class="txt">de <span id="placar-total">5</span> respostas certas — <span id="frase-incentivo"></span></span>
+        </div>
+
+        <h3 class="bloco-titulo">3 mitos que esta oficina derruba</h3>
+        <div class="mito"><span class="rotulo-mito x">Mito</span>"IA é mágica e ninguém entende."<br>
+          <span class="rotulo-mito ok">Real</span>São modelos matemáticos que aprendem com exemplos — dá para entender os princípios.</div>
+        <div class="mito"><span class="rotulo-mito x">Mito</span>"A IA pensa e sente como um ser humano."<br>
+          <span class="rotulo-mito ok">Real</span>Ela simula tarefas como reconhecer, prever e decidir, mas não tem consciência nem emoções.</div>
+        <div class="mito"><span class="rotulo-mito x">Mito</span>"A IA veio para substituir as pessoas."<br>
+          <span class="rotulo-mito ok">Real</span>Ela funciona melhor apoiando o trabalho humano e ampliando o que conseguimos fazer.</div>
+
+        <p class="provocacao">E aí: <strong>onde você já usou IA hoje sem perceber?</strong></p>
+
+        <button id="btn-pdf" class="btn-senac me-2">Baixar relatório em PDF</button>
+        <button id="btn-refazer" class="btn-ghost">Refazer o quiz</button>
+        <p class="nota-refazer">Para começar de novo, o quiz recarrega a página.</p>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+  /* ======================================================================
+     BANCO DE PERGUNTAS
+     - "correta:true" marca a alternativa certa.
+     - "conceito": rótulo curto usado na tela final e no PDF (foco no aprendizado).
+     - Corretas em posições variadas + alternativas embaralhadas a cada sessão.
+     ====================================================================== */
+  const PERGUNTAS = [
+    {
+      conceito: "Alan Turing e as origens da IA",
+      enunciado: "Qual desses nomes é mais associado aos primórdios da Inteligência Artificial?",
+      alternativas: [
+        { texto: "Alan Turing", correta: true },
+        { texto: "Albert Einstein", correta: false },
+        { texto: "Marie Curie", correta: false },
+        { texto: "Stephen Hawking", correta: false }
+      ],
+      explicacao: "Alan Turing foi um matemático britânico considerado um dos pais da computação e da Inteligência Artificial. Ele propôs o famoso 'Teste de Turing', que avalia se uma máquina consegue se comunicar de modo indistinguível de um ser humano. Einstein, Marie Curie e Stephen Hawking foram cientistas brilhantes, mas em outras áreas."
+    },
+    {
+      conceito: "O nascimento do termo, em 1956",
+      enunciado: "Quando surgiu o termo \"Inteligência Artificial\"?",
+      alternativas: [
+        { texto: "Na década de 1920, com o surgimento dos primeiros computadores.", correta: false },
+        { texto: "Na década de 1810, com as primeiras teorias sobre máquinas pensantes.", correta: false },
+        { texto: "Na década de 1950, durante uma conferência nos Estados Unidos.", correta: true },
+        { texto: "Nos anos 2000, com o avanço da internet.", correta: false }
+      ],
+      explicacao: "O termo 'Inteligência Artificial' foi proposto em 1956, na Conferência de Dartmouth, nos Estados Unidos. Foi ali que a IA passou a ser reconhecida como um campo de estudo. Nas décadas de 1810 e 1920 ainda não existiam computadores como conhecemos, e os anos 2000 são bem posteriores a esse marco."
+    },
+    {
+      conceito: "As redes neurais artificiais",
+      enunciado: "Qual dessas tecnologias é considerada um marco importante na evolução da Inteligência Artificial?",
+      alternativas: [
+        { texto: "O telefone celular.", correta: false },
+        { texto: "As redes neurais artificiais.", correta: true },
+        { texto: "A lâmpada incandescente.", correta: false },
+        { texto: "O motor a combustão.", correta: false }
+      ],
+      explicacao: "As redes neurais artificiais são modelos inspirados no funcionamento do cérebro humano e representam um dos marcos mais importantes da IA, servindo de base para tecnologias atuais como reconhecimento de voz e de imagens. As demais foram invenções revolucionárias, mas não ligadas diretamente ao desenvolvimento da IA."
+    },
+    {
+      conceito: "A IA presente no dia a dia",
+      enunciado: "Qual destes é um exemplo de Inteligência Artificial presente no dia a dia?",
+      alternativas: [
+        { texto: "Uma calculadora comum.", correta: false },
+        { texto: "Um relógio de parede.", correta: false },
+        { texto: "Uma lâmpada de mesa.", correta: false },
+        { texto: "Um assistente virtual, como a Siri ou a Alexa.", correta: true }
+      ],
+      explicacao: "Assistentes virtuais como Siri, Alexa e Google Assistente usam Inteligência Artificial para entender a fala, interpretar pedidos e responder de forma adequada. Já uma calculadora, um relógio e uma lâmpada seguem regras fixas e simples, sem capacidade de aprender ou interpretar a linguagem das pessoas."
+    },
+    {
+      conceito: "O que a IA realmente busca fazer",
+      enunciado: "De maneira geral, o que a Inteligência Artificial procura fazer?",
+      alternativas: [
+        { texto: "Funcionar apenas quando não há energia elétrica.", correta: false },
+        { texto: "Apenas guardar grandes quantidades de arquivos.", correta: false },
+        { texto: "Simular capacidades humanas, como aprender, raciocinar e tomar decisões.", correta: true },
+        { texto: "Substituir totalmente os seres humanos em todas as tarefas.", correta: false }
+      ],
+      explicacao: "A Inteligência Artificial busca simular capacidades humanas, como aprender com exemplos, raciocinar e tomar decisões diante de novas situações. Ela não depende da ausência de energia, não serve apenas para armazenar arquivos e seu objetivo não é substituir as pessoas, mas apoiar e ampliar o que conseguimos fazer."
+    },
+    {
+      conceito: "O significado da sigla IA",
+      enunciado: "O que significa a sigla \"IA\"?",
+      alternativas: [
+        { texto: "Internet Avançada.", correta: false },
+        { texto: "Inteligência Artificial.", correta: true },
+        { texto: "Informação Automática.", correta: false },
+        { texto: "Indústria Aplicada.", correta: false }
+      ],
+      explicacao: "IA significa Inteligência Artificial: a área que cria sistemas capazes de realizar tarefas que normalmente exigiriam inteligência humana, como entender a linguagem ou reconhecer imagens."
+    },
+    {
+      conceito: "Tarefas que a IA realiza hoje",
+      enunciado: "Qual destas é uma tarefa comum realizada por sistemas de IA atualmente?",
+      alternativas: [
+        { texto: "Fazer a água ferver mais rápido.", correta: false },
+        { texto: "Aumentar a gravidade da Terra.", correta: false },
+        { texto: "Reconhecer rostos em fotos.", correta: true },
+        { texto: "Criar novos elementos químicos.", correta: false }
+      ],
+      explicacao: "Reconhecer rostos em fotos é uma tarefa típica de IA, usada por exemplo para organizar imagens ou desbloquear o celular. As outras opções não têm relação com inteligência artificial."
+    },
+    {
+      conceito: "A IA aprende a partir de dados",
+      enunciado: "De forma geral, o que a maioria dos sistemas de IA precisa para \"aprender\"?",
+      alternativas: [
+        { texto: "Exemplos e dados.", correta: true },
+        { texto: "Apenas sorte.", correta: false },
+        { texto: "Combustível.", correta: false },
+        { texto: "Luz solar direta.", correta: false }
+      ],
+      explicacao: "A maioria dos sistemas de IA aprende a partir de exemplos e dados: quanto mais exemplos relevantes ela analisa, melhor consegue reconhecer padrões e tomar decisões."
+    },
+    {
+      conceito: "Sistemas de recomendação",
+      enunciado: "Qual destes costuma usar IA para sugerir conteúdo para você?",
+      alternativas: [
+        { texto: "Uma lanterna.", correta: false },
+        { texto: "Um bloco de notas de papel.", correta: false },
+        { texto: "Uma régua.", correta: false },
+        { texto: "Serviços de streaming, ao recomendar filmes e séries.", correta: true }
+      ],
+      explicacao: "Serviços de streaming usam IA para analisar o que você assiste e recomendar títulos parecidos. Esse tipo de tecnologia é chamado de 'sistema de recomendação'."
+    },
+    {
+      conceito: "IA aplicada à linguagem",
+      enunciado: "Chatbots e assistentes que conversam por texto são um exemplo de quê?",
+      alternativas: [
+        { texto: "Um tipo de impressora.", correta: false },
+        { texto: "Inteligência Artificial aplicada à linguagem.", correta: true },
+        { texto: "Uma forma de energia renovável.", correta: false },
+        { texto: "Um material de construção.", correta: false }
+      ],
+      explicacao: "Chatbots e assistentes de texto usam IA voltada para entender e gerar linguagem, uma área conhecida como Processamento de Linguagem Natural."
+    },
+    {
+      conceito: "A IA também pode errar",
+      enunciado: "A Inteligência Artificial é capaz de cometer erros?",
+      alternativas: [
+        { texto: "Não, ela é sempre perfeita.", correta: false },
+        { texto: "Não, porque não usa dados.", correta: false },
+        { texto: "Sim, pois depende dos dados e pode se enganar.", correta: true },
+        { texto: "Apenas quando está sem internet.", correta: false }
+      ],
+      explicacao: "Sim. A IA aprende a partir de dados e pode errar, principalmente se esses dados forem limitados ou tendenciosos. Por isso a supervisão humana continua sendo importante."
+    },
+    {
+      conceito: "De onde vem a IA",
+      enunciado: "Qual área de estudo está mais ligada à Inteligência Artificial?",
+      alternativas: [
+        { texto: "Culinária.", correta: false },
+        { texto: "Jardinagem.", correta: false },
+        { texto: "Ciência da Computação.", correta: true },
+        { texto: "Astrologia.", correta: false }
+      ],
+      explicacao: "A Inteligência Artificial é um campo da Ciência da Computação, que combina matemática, lógica e programação para criar sistemas capazes de aprender e decidir."
+    }
+  ];
+
+  const LETRAS = ['A', 'B', 'C', 'D'];
+  const N_QUIZ = 5; // quantas perguntas são sorteadas do banco a cada sessão
+
+  /* Ícones SVG */
+  const ICO_OK    = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICO_ERRO  = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const ICO_CHECK = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#F7941D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  /* Estado da sessão (só na memória; some ao recarregar) */
+  const estado = {
+    nome: '', indice: 0, acertos: 0,
+    perguntas: [], respostas: [], corrigida: false, selecionada: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const reduzMov = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function embaralhar(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function animarEntrada(el){
+    if(reduzMov()) return;
+    el.classList.remove('entra'); void el.offsetWidth; el.classList.add('entra');
+  }
+  function mostrarTela(id){
+    document.querySelectorAll('.tela').forEach(t => t.classList.add('d-none'));
+    const sec = $(id);
+    sec.classList.remove('d-none');
+    animarEntrada(sec);
+    window.scrollTo(0, 0);
+  }
+
+  /* ============== REDE NEURAL DE PROGRESSO (assinatura) ============== */
+  function buildRede(total){
+    const W = 360, cy = 32, r = 9, n = total + 2;
+    const step = (W - 48) / (n - 1);
+    const xs = [];
+    for(let k = 0; k < n; k++) xs.push(24 + k * step);
+    let html = '';
+    for(let k = 0; k < n - 1; k++)
+      html += `<line id="e${k}" x1="${xs[k]}" y1="${cy}" x2="${xs[k+1]}" y2="${cy}"/>`;
+    for(let k = 0; k < n; k++){
+      let cls = '';
+      if(k === 0) cls = 'fonte';
+      if(k === n - 1) cls = 'saida';
+      html += `<circle id="nd${k}" class="${cls}" cx="${xs[k]}" cy="${cy}" r="${r}"/>`;
+    }
+    $('rede').innerHTML = html;
+  }
+  function pintarRede(){
+    const total = estado.perguntas.length, n = total + 2;
+    const respondidas = estado.respostas.filter(Boolean).length;
+    for(let q = 0; q < total; q++){
+      const node = $('nd' + (q + 1));
+      node.classList.remove('ativo', 'atual');
+      if(estado.respostas[q]) node.classList.add('ativo');
+      else if(q === estado.indice) node.classList.add('atual');
+    }
+    for(let k = 0; k < n - 1; k++){
+      const destino = k + 1;
+      let ativa = false;
+      if(destino >= 1 && destino <= total) ativa = !!estado.respostas[destino - 1];
+      if(destino === n - 1) ativa = (respondidas === total);
+      $('e' + k).classList.toggle('ativo', ativa);
+    }
+    $('nd' + (n - 1)).classList.toggle('ativo', respondidas === total);
+  }
+
+  /* ================= TELA 1 — REGISTRO ================= */
+  const inputNome  = $('nome');
+  const btnComecar = $('btn-comecar');
+  inputNome.addEventListener('input', () => {
+    btnComecar.disabled = inputNome.value.trim().length === 0;
+  });
+  inputNome.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && inputNome.value.trim().length > 0) iniciarQuiz();
+  });
+  btnComecar.addEventListener('click', iniciarQuiz);
+
+  function iniciarQuiz(){
+    estado.nome = inputNome.value.trim();
+    if(!estado.nome) return;
+    const sorteadas = embaralhar(PERGUNTAS).slice(0, N_QUIZ);
+    estado.perguntas = sorteadas.map(p => ({
+      conceito: p.conceito,
+      enunciado: p.enunciado,
+      explicacao: p.explicacao,
+      alternativas: embaralhar(p.alternativas)
+    }));
+    estado.indice = 0; estado.acertos = 0; estado.respostas = [];
+    buildRede(estado.perguntas.length);
+    mostrarTela('tela-quiz');
+    renderPergunta();
+  }
+
+  /* ================= TELA 2 — QUIZ ================= */
+  const opcoesEl = $('opcoes');
+  const feedbackEl = $('feedback');
+  const btnCorrigir = $('btn-corrigir');
+  const btnProxima = $('btn-proxima');
+
+  function atualizarProgresso(){
+    $('rotulo-progresso').textContent = `Pergunta ${estado.indice + 1} de ${estado.perguntas.length}`;
+    pintarRede();
+  }
+
+  function renderPergunta(){
+    estado.corrigida = false;
+    estado.selecionada = null;
+    const p = estado.perguntas[estado.indice];
+
+    atualizarProgresso();
+    $('enunciado').textContent = p.enunciado;
+
+    opcoesEl.innerHTML = '';
+    p.alternativas.forEach((alt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opcao';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML =
+        `<span class="letra">${LETRAS[i]}</span>` +
+        `<span class="txt">${alt.texto}</span>` +
+        `<span class="marca"></span>`;
+      btn.addEventListener('click', () => selecionarOpcao(i));
+      opcoesEl.appendChild(btn);
+    });
+
+    feedbackEl.classList.add('d-none');
+    btnCorrigir.classList.remove('d-none');
+    btnCorrigir.disabled = true;
+    btnProxima.classList.add('d-none');
+    animarEntrada($('bloco-pergunta'));
+  }
+
+  function selecionarOpcao(i){
+    if(estado.corrigida) return;
+    estado.selecionada = i;
+    [...opcoesEl.children].forEach((b, idx) => {
+      const sel = (idx === i);
+      b.classList.toggle('selecionada', sel);
+      b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+    });
+    btnCorrigir.disabled = false;
+  }
+
+  btnCorrigir.addEventListener('click', corrigir);
+  function corrigir(){
+    if(estado.selecionada === null) return;
+    estado.corrigida = true;
+    const p = estado.perguntas[estado.indice];
+    const acertou = p.alternativas[estado.selecionada].correta;
+    if(acertou) estado.acertos++;
+    estado.respostas[estado.indice] = { selecionada: estado.selecionada, acertou };
+
+    [...opcoesEl.children].forEach((b, idx) => {
+      b.classList.add('bloqueada');
+      b.classList.remove('selecionada');
+      const marca = b.querySelector('.marca');
+      if(p.alternativas[idx].correta){ b.classList.add('correta'); marca.textContent = 'Correta'; }
+      else if(idx === estado.selecionada){ b.classList.add('incorreta'); marca.textContent = 'Sua resposta'; }
+      else { b.classList.add('apagada'); }
+    });
+
+    const correta = p.alternativas.find(a => a.correta);
+    feedbackEl.classList.remove('d-none');
+    feedbackEl.className = 'feedback ' + (acertou ? 'feedback-ok' : 'feedback-erro');
+    $('feedback-titulo').innerHTML = (acertou ? ICO_OK : ICO_ERRO) +
+      '<span>' + (acertou ? 'Você acertou!' : 'Não foi dessa vez') + '</span>';
+    $('feedback-certa').innerHTML = acertou ? '' : `<strong>Resposta certa:</strong> ${correta.texto}`;
+    $('feedback-expl').textContent = p.explicacao;
+
+    btnCorrigir.classList.add('d-none');
+    btnProxima.classList.remove('d-none');
+    btnProxima.textContent =
+      (estado.indice === estado.perguntas.length - 1) ? 'Ver resultado ▸' : 'Próxima pergunta ▸';
+    pintarRede();
+  }
+
+  btnProxima.addEventListener('click', () => {
+    estado.indice++;
+    if(estado.indice >= estado.perguntas.length) mostrarResultado();
+    else renderPergunta();
+  });
+
+  /* ================= TELA 3 — RESULTADO ================= */
+  function contar(el, ate){
+    if(reduzMov()){ el.textContent = ate; return; }
+    const dur = 850, ini = performance.now();
+    (function passo(t){
+      const p = Math.min((t - ini) / dur, 1);
+      el.textContent = Math.round(p * ate);
+      if(p < 1) requestAnimationFrame(passo);
+    })(ini);
+  }
+  function soltarConfete(){
+    const area = $('confete-area');
+    area.innerHTML = '';
+    if(reduzMov()) return;
+    const cores = ['var(--laranja)', 'var(--laranja-claro)', 'var(--azul)'];
+    for(let i = 0; i < 16; i++){
+      const c = document.createElement('span');
+      c.className = 'confete';
+      c.style.left = (Math.random() * 100) + '%';
+      c.style.background = cores[i % cores.length];
+      c.style.animationDelay = (Math.random() * 0.3) + 's';
+      c.style.animationDuration = (1.6 + Math.random() * 0.8) + 's';
+      area.appendChild(c);
+    }
+    setTimeout(() => { area.innerHTML = ''; }, 3200);
+  }
+
+  function mostrarResultado(){
+    const total = estado.perguntas.length;
+
+    const ul = $('lista-conceitos');
+    ul.innerHTML = '';
+    estado.perguntas.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.style.animationDelay = (0.08 * i) + 's';
+      li.innerHTML = ICO_CHECK + `<span>${p.conceito}</span>`;
+      ul.appendChild(li);
+    });
+
+    $('placar-total').textContent = total;
+    $('msg-final').textContent = `${estado.nome}, obrigado por participar! Veja o que você explorou hoje.`;
+
+    let frase;
+    if(estado.acertos === total) frase = 'mandou muito bem!';
+    else if(estado.acertos >= Math.ceil(total / 2)) frase = 'bom domínio do conteúdo!';
+    else frase = 'ótimo ponto de partida na IA!';
+    $('frase-incentivo').textContent = frase;
+
+    mostrarTela('tela-resultado');
+    contar($('placar-num'), estado.acertos);
+    soltarConfete();
+  }
+
+  $('btn-refazer').addEventListener('click', () => location.reload());
+  $('btn-pdf').addEventListener('click', baixarPDF);
+
+  /* ================= RELATÓRIO EM PDF (jsPDF) ================= */
+  function slug(s){
+    return (s || 'participante')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'participante';
+  }
+  function pdfChecarPagina(doc, y, margem, necessario){
+    const h = doc.internal.pageSize.getHeight();
+    if(y + necessario > h - margem){ doc.addPage(); return margem + 8; }
+    return y;
+  }
+  function pdfParagrafo(doc, texto, x, y, larguraMax, lh, margem){
+    for(const linha of doc.splitTextToSize(texto, larguraMax)){
+      y = pdfChecarPagina(doc, y, margem, lh);
+      doc.text(linha, x, y); y += lh;
+    }
+    return y;
+  }
+  function baixarPDF(){
+    if(!window.jspdf || !window.jspdf.jsPDF){
+      alert('Não foi possível carregar o gerador de PDF. Verifique sua conexão com a internet e tente novamente.');
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit:'pt', format:'a4' });
+    const margem = 48, W = doc.internal.pageSize.getWidth(), larg = W - margem * 2;
+
+    doc.setFillColor(0, 74, 141);  doc.rect(0, 0, W, 96, 'F');
+    doc.setFillColor(247, 148, 29); doc.rect(0, 96, W, 5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+    doc.text('SENAC - OFICINA DE INTELIGENCIA ARTIFICIAL', margem, 34);
+    doc.setFontSize(15);
+    doc.text('Inspirando e criando possibilidades', margem, 58);
+    doc.text('com sistemas inteligentes', margem, 78);
+
+    let y = 130;
+    const total = estado.perguntas.length;
+    doc.setTextColor(51, 61, 74);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+    y = pdfParagrafo(doc, `Participante: ${estado.nome}`, margem, y, larg, 18, margem);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
+    y = pdfParagrafo(doc, `Acertos: ${estado.acertos} de ${total}`, margem, y, larg, 16, margem);
+    y = pdfParagrafo(doc, `Data: ${new Date().toLocaleDateString('pt-BR')}`, margem, y, larg, 16, margem);
+    y += 6;
+
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(0, 74, 141);
+    y = pdfParagrafo(doc, 'Conceitos abordados nesta oficina:', margem, y, larg, 16, margem);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(51, 61, 74);
+    estado.perguntas.forEach(p => { y = pdfParagrafo(doc, '- ' + p.conceito, margem + 6, y, larg - 6, 15, margem); });
+    y += 8;
+    doc.setDrawColor(226, 230, 235); doc.line(margem, y, W - margem, y); y += 22;
+
+    estado.perguntas.forEach((p, idx) => {
+      const r = estado.respostas[idx];
+      const correta = p.alternativas.find(a => a.correta).texto;
+      const suaResp = p.alternativas[r.selecionada].texto;
+
+      y = pdfChecarPagina(doc, y, margem, 70);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(0, 74, 141);
+      y = pdfParagrafo(doc, `Pergunta ${idx + 1}`, margem, y, larg, 18, margem);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(51, 61, 74);
+      y = pdfParagrafo(doc, p.enunciado, margem, y, larg, 16, margem); y += 4;
+
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(46, 125, 50);
+      y = pdfParagrafo(doc, `Resposta correta: ${correta}`, margem, y, larg, 16, margem);
+      if(r.acertou) doc.setTextColor(46, 125, 50); else doc.setTextColor(198, 40, 40);
+      doc.setFont('helvetica', 'normal');
+      y = pdfParagrafo(doc, `Sua resposta: ${suaResp} ${r.acertou ? '(voce acertou)' : '(voce errou)'}`, margem, y, larg, 16, margem);
+      doc.setFont('helvetica', 'italic'); doc.setTextColor(122, 130, 142);
+      y = pdfParagrafo(doc, `Explicacao: ${p.explicacao}`, margem, y, larg, 15, margem);
+      doc.setFont('helvetica', 'normal'); y += 18;
+    });
+
+    y = pdfChecarPagina(doc, y, margem, 56);
+    doc.setDrawColor(226, 230, 235); doc.line(margem, y, W - margem, y); y += 20;
+    doc.setTextColor(0, 74, 141); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+    y = pdfParagrafo(doc, `Parabens por participar, ${estado.nome}!`, margem, y, larg, 16, margem);
+    doc.setTextColor(51, 61, 74); doc.setFont('helvetica', 'normal');
+    y = pdfParagrafo(doc, 'Bem-vindo(a) a oficina "Inspirando e criando possibilidades com sistemas inteligentes".', margem, y, larg, 16, margem);
+
+    doc.save('Relatorio-Quiz-IA-' + slug(estado.nome) + '.pdf');
+  }
+
+  /* ================= ENTRADA COM VIDA: efeito de digitação ================= */
+  const FRASES_TW = [
+    "O que é Inteligência Artificial?",
+    "Onde ela já está na sua vida?",
+    "Vamos descobrir juntos."
+  ];
+  (function typewriter(){
+    const el = document.getElementById('tw-txt');
+    if(!el) return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ el.textContent = FRASES_TW[0]; return; }
+    let fi = 0, ci = 0, apagando = false;
+    (function tick(){
+      const frase = FRASES_TW[fi];
+      if(!apagando){
+        el.textContent = frase.slice(0, ++ci);
+        if(ci === frase.length){ apagando = true; setTimeout(tick, 1500); return; }
+      } else {
+        el.textContent = frase.slice(0, --ci);
+        if(ci === 0){ apagando = false; fi = (fi + 1) % FRASES_TW.length; }
+      }
+      setTimeout(tick, apagando ? 38 : 68);
+    })();
+  })();
+  </script>
+</body>
+</html>
