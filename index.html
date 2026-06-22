@@ -233,6 +233,37 @@
     @keyframes fade{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
     .entra{ animation:fade .32s ease both; }
 
+    /* ---------- Aquecimento: é IA ou não é? ---------- */
+    .aq-item{ background:#fff; border:1.5px solid var(--cinza-divisor); border-radius:12px; padding:12px 14px; margin-bottom:10px; transition:border-color .15s; }
+    .aq-item.ok{ border-color:var(--verde); }
+    .aq-item.erro{ border-color:var(--vermelho); }
+    .aq-txt{ font-weight:600; color:var(--cinza-texto); margin-bottom:9px; }
+    .aq-btns{ display:flex; gap:8px; }
+    .aq-op{ flex:1; background:#fff; border:1.5px solid var(--cinza-divisor); border-radius:9px; padding:9px 10px; font-weight:700; color:var(--cinza-texto); cursor:pointer; transition:border-color .15s, background .15s, color .15s; }
+    .aq-op:hover{ border-color:var(--azul-claro); }
+    .aq-op.sel{ border-color:var(--azul); background:#eef5ff; color:var(--azul); }
+    .aq-item.conferido .aq-op{ cursor:default; }
+    .aq-op.correto{ border-color:var(--verde); background:#eaf6ea; color:var(--verde); }
+    .aq-op.errado{ border-color:var(--vermelho); background:#fdecec; color:var(--vermelho); }
+    .aq-result{ display:none; margin-top:9px; font-size:.9rem; line-height:1.5; color:var(--cinza-texto); }
+    .aq-item.conferido .aq-result{ display:block; }
+    .aq-fim{ background:var(--cinza-card); border-left:5px solid var(--laranja); border-radius:10px; padding:13px 15px; margin-top:14px; font-weight:600; color:var(--cinza-texto); line-height:1.5; }
+
+    /* ---------- Demo: treine a sua própria IA ---------- */
+    .demo-brushes{ display:flex; align-items:center; gap:10px; margin:6px 0 12px; flex-wrap:wrap; }
+    .demo-label{ font-weight:700; color:var(--cinza-fraco); font-size:.9rem; }
+    .brush{ border:2px solid var(--cinza-divisor); background:#fff; border-radius:9px; padding:7px 16px; font-weight:700; color:var(--cinza-texto); cursor:pointer; display:inline-flex; align-items:center; gap:8px; }
+    .brush::before{ content:''; width:13px; height:13px; border-radius:50%; display:inline-block; }
+    .brush-azul::before{ background:var(--azul); }
+    .brush-laranja::before{ background:var(--laranja); }
+    .brush-azul.ativa{ border-color:var(--azul); background:#eef5ff; }
+    .brush-laranja.ativa{ border-color:var(--laranja); background:#fff6ec; }
+    #demo-canvas{ width:100%; max-width:320px; aspect-ratio:1/1; height:auto; display:block; margin:0 auto;
+      border:1.5px solid var(--cinza-divisor); border-radius:12px; background:var(--quase-branco);
+      touch-action:none; cursor:crosshair; }
+    .demo-dica{ text-align:center; color:var(--cinza-fraco); font-size:.85rem; margin:10px 0 4px; }
+    .demo-nota{ background:var(--cinza-card); border-left:5px solid var(--azul-claro); border-radius:10px; padding:13px 15px; margin-top:16px; font-size:.92rem; line-height:1.55; color:var(--cinza-texto); }
+
     /* ---------- Acessibilidade / responsivo ---------- */
     .opcao:focus-visible,.btn-senac:focus-visible,.btn-azul:focus-visible,.btn-ghost:focus-visible,
     .form-control:focus-visible{ outline:3px solid var(--laranja); outline-offset:2px; }
@@ -289,10 +320,24 @@
         <input id="nome" type="text" class="form-control form-control-lg"
                placeholder="Digite seu nome" autocomplete="off" maxlength="40">
 
-        <button id="btn-comecar" class="btn-senac mt-3" disabled>Começar o quiz ▸</button>
+        <button id="btn-comecar" class="btn-senac mt-3" disabled>Começar ▸</button>
       </section>
 
-      <!-- ===================== TELA 2: QUIZ ===================== -->
+      <!-- ============== TELA 2: AQUECIMENTO (é IA ou não é?) ============== -->
+      <section id="tela-aquecimento" class="tela d-none">
+        <h2 class="titulo-tela">Aquecimento: é IA ou não é?</h2>
+        <p class="lead-tela">
+          Antes das perguntas, um joguinho rápido (sem nota). Classifique cada exemplo como
+          <strong>É IA</strong> ou <strong>Não é IA</strong> e depois confira. A ideia é começar a
+          sentir o que é — e o que não é — Inteligência Artificial.
+        </p>
+        <div id="aq-lista"></div>
+        <div id="aq-fim" class="aq-fim d-none"></div>
+        <button id="btn-conferir-aq" class="btn-azul mt-3" disabled>Conferir respostas</button>
+        <button id="btn-ir-quiz" class="btn-senac mt-3 d-none">Ir para as 5 perguntas ▸</button>
+      </section>
+
+      <!-- ===================== TELA 3: QUIZ ===================== -->
       <section id="tela-quiz" class="tela d-none">
         <div class="progresso">
           <svg class="rede" id="rede" viewBox="0 0 360 64" role="img"
@@ -344,9 +389,44 @@
 
         <p class="provocacao">E aí: <strong>onde você já usou IA hoje sem perceber?</strong></p>
 
+        <button id="btn-demo" class="btn-azul me-2">Bônus: treine a sua própria IA ▸</button>
         <button id="btn-pdf" class="btn-senac me-2">Baixar relatório em PDF</button>
         <button id="btn-refazer" class="btn-ghost">Refazer o quiz</button>
         <p class="nota-refazer">Para começar de novo, o quiz recarrega a página.</p>
+      </section>
+
+      <!-- ============== TELA 5: DEMO (treine sua própria IA) ============== -->
+      <section id="tela-demo" class="tela d-none">
+        <span class="selo-final">Bônus</span>
+        <h2 class="titulo-tela">Treine a sua própria IA</h2>
+        <p class="lead-tela">
+          Aqui você vê na prática o conceito central: <strong>a IA aprende com exemplos</strong>.
+          Escolha uma cor, toque no quadro para criar alguns pontos de cada uma e clique em
+          <strong>Treinar</strong>. A IA vai dividir o espaço e passar a "adivinhar" a cor de qualquer
+          ponto novo. Sem câmera, sem internet — tudo aqui no seu navegador.
+        </p>
+
+        <div class="demo-brushes">
+          <span class="demo-label">Cor para adicionar:</span>
+          <button id="brush-0" class="brush brush-azul ativa" type="button">Azul</button>
+          <button id="brush-1" class="brush brush-laranja" type="button">Laranja</button>
+        </div>
+
+        <canvas id="demo-canvas" width="320" height="320"
+                aria-label="Quadro para treinar uma IA adicionando pontos coloridos"></canvas>
+        <p class="demo-dica" id="demo-dica">Já deixei alguns pontos de exemplo. Clique em Treinar — ou adicione os seus.</p>
+
+        <button id="btn-treinar" class="btn-senac mt-2">Treinar a IA</button>
+        <button id="btn-limpar" class="btn-ghost mt-2">Limpar o quadro</button>
+
+        <div class="demo-nota">
+          <strong>O que aconteceu?</strong> A IA olhou os seus exemplos e, para cada ponto do quadro,
+          escolheu a cor do exemplo mais próximo. Mude os pontos e treine de novo para ver a
+          fronteira mudar — é assim, de forma bem simplificada, que ela aprende a partir de dados.
+        </div>
+
+        <button id="btn-voltar-resultado" class="btn-ghost mt-3">Voltar ao resumo</button>
+        <button id="btn-refazer2" class="btn-azul mt-2">Refazer tudo</button>
       </section>
 
     </div>
@@ -574,13 +654,18 @@
     btnComecar.disabled = inputNome.value.trim().length === 0;
   });
   inputNome.addEventListener('keydown', (e) => {
-    if(e.key === 'Enter' && inputNome.value.trim().length > 0) iniciarQuiz();
+    if(e.key === 'Enter' && inputNome.value.trim().length > 0) irParaAquecimento();
   });
-  btnComecar.addEventListener('click', iniciarQuiz);
+  btnComecar.addEventListener('click', irParaAquecimento);
 
-  function iniciarQuiz(){
+  function irParaAquecimento(){
     estado.nome = inputNome.value.trim();
     if(!estado.nome) return;
+    montarAquecimento();
+    mostrarTela('tela-aquecimento');
+  }
+
+  function iniciarQuiz(){
     const sorteadas = embaralhar(PERGUNTAS).slice(0, N_QUIZ);
     estado.perguntas = sorteadas.map(p => ({
       conceito: p.conceito,
@@ -823,6 +908,156 @@
 
     doc.save('Relatorio-Quiz-IA-' + slug(estado.nome) + '.pdf');
   }
+
+  /* ================= AQUECIMENTO: é IA ou não é? ================= */
+  const AQUECIMENTO = [
+    { txt: "Recomendações de filmes e séries da Netflix", ia: true,  motivo: "Analisa o que você assiste e prevê o que vai curtir." },
+    { txt: "O timer de um micro-ondas",                   ia: false, motivo: "Segue um tempo fixo. Não aprende nada." },
+    { txt: "Desbloquear o celular pelo seu rosto",        ia: true,  motivo: "Aprende a reconhecer o seu rosto entre milhões." },
+    { txt: "Uma calculadora somando dois números",        ia: false, motivo: "Executa uma regra fixa, sempre igual." },
+    { txt: "Assistente de voz que entende o que você fala", ia: true, motivo: "Interpreta a linguagem e responde de acordo." },
+    { txt: "Um interruptor de luz na parede",             ia: false, motivo: "Só liga e desliga. Nenhuma decisão." }
+  ];
+  let aqEscolhas = {};
+
+  function montarAquecimento(){
+    aqEscolhas = {};
+    const lista = $('aq-lista');
+    lista.innerHTML = '';
+    AQUECIMENTO.forEach((ex, i) => {
+      const row = document.createElement('div');
+      row.className = 'aq-item';
+      row.dataset.i = i;
+      row.innerHTML =
+        `<div class="aq-txt">${ex.txt}</div>` +
+        `<div class="aq-btns">` +
+          `<button type="button" class="aq-op" data-i="${i}" data-v="ia">É IA</button>` +
+          `<button type="button" class="aq-op" data-i="${i}" data-v="nao">Não é IA</button>` +
+        `</div>` +
+        `<div class="aq-result"></div>`;
+      lista.appendChild(row);
+    });
+    lista.querySelectorAll('.aq-op').forEach(b => b.addEventListener('click', () => escolherAq(b)));
+    $('aq-fim').classList.add('d-none'); $('aq-fim').textContent = '';
+    $('btn-conferir-aq').classList.remove('d-none'); $('btn-conferir-aq').disabled = true;
+    $('btn-ir-quiz').classList.add('d-none');
+  }
+
+  function escolherAq(btn){
+    const row = btn.closest('.aq-item');
+    if(row.classList.contains('conferido')) return;
+    aqEscolhas[btn.dataset.i] = btn.dataset.v;
+    row.querySelectorAll('.aq-op').forEach(b => b.classList.toggle('sel', b === btn));
+    $('btn-conferir-aq').disabled = Object.keys(aqEscolhas).length < AQUECIMENTO.length;
+  }
+
+  function conferirAq(){
+    if(Object.keys(aqEscolhas).length < AQUECIMENTO.length) return;
+    document.querySelectorAll('#aq-lista .aq-item').forEach((row, i) => {
+      const ex = AQUECIMENTO[i];
+      const escolhaIA = (aqEscolhas[i] === 'ia');
+      const certo = (escolhaIA === ex.ia);
+      row.classList.add('conferido', certo ? 'ok' : 'erro');
+      const rotulo = ex.ia ? 'É IA' : 'Não é IA';
+      row.querySelector('.aq-result').innerHTML =
+        `<strong>${certo ? 'Isso!' : 'Repare'}:</strong> ${rotulo}. ${ex.motivo}`;
+      row.querySelectorAll('.aq-op').forEach(b => {
+        const correto = (b.dataset.v === (ex.ia ? 'ia' : 'nao'));
+        if(correto) b.classList.add('correto');
+        else if(b.classList.contains('sel')) b.classList.add('errado');
+      });
+    });
+    $('aq-fim').classList.remove('d-none');
+    $('aq-fim').textContent = 'Sacou a diferença? O que define a IA é aprender com exemplos e tomar decisões — o resto apenas segue regras fixas. Bora para as perguntas!';
+    $('btn-conferir-aq').classList.add('d-none');
+    $('btn-ir-quiz').classList.remove('d-none');
+  }
+
+  $('btn-conferir-aq').addEventListener('click', conferirAq);
+  $('btn-ir-quiz').addEventListener('click', iniciarQuiz);
+
+  /* ================= DEMO: treine a sua própria IA (vizinho mais próximo) ================= */
+  let demoPts = [], demoBrush = 0, demoInit = false;
+
+  function corClasse(c, alpha){
+    return c === 0 ? `rgba(0,74,141,${alpha})` : `rgba(247,148,29,${alpha})`;
+  }
+  function desenharDemo(treinado){
+    const cv = $('demo-canvas'), ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if(treinado && demoPts.length){
+      const step = 8;
+      for(let gx = 0; gx < cv.width; gx += step){
+        for(let gy = 0; gy < cv.height; gy += step){
+          let melhor = 0, dist = Infinity;
+          for(const p of demoPts){
+            const d = (p.x - gx) * (p.x - gx) + (p.y - gy) * (p.y - gy);
+            if(d < dist){ dist = d; melhor = p.c; }
+          }
+          ctx.fillStyle = corClasse(melhor, 0.18);
+          ctx.fillRect(gx, gy, step, step);
+        }
+      }
+    }
+    for(const p of demoPts){
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = corClasse(p.c, 1);
+      ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+  }
+  function setBrush(b){
+    demoBrush = b;
+    $('brush-0').classList.toggle('ativa', b === 0);
+    $('brush-1').classList.toggle('ativa', b === 1);
+  }
+  function treinarDemo(){
+    const azuis = demoPts.filter(p => p.c === 0).length;
+    const laranjas = demoPts.filter(p => p.c === 1).length;
+    if(azuis < 1 || laranjas < 1){
+      $('demo-dica').textContent = 'Adicione pelo menos um ponto de cada cor antes de treinar.';
+      return;
+    }
+    desenharDemo(true);
+    $('demo-dica').textContent = 'Pronto! A IA dividiu o espaço com base nos seus exemplos. Mude os pontos e treine de novo.';
+  }
+  function limparDemo(){
+    demoPts = [];
+    desenharDemo(false);
+    $('demo-dica').textContent = 'Quadro limpo. Adicione novos pontos de cada cor e clique em Treinar.';
+  }
+  function initDemo(){
+    if(demoInit) return;
+    demoInit = true;
+    const cv = $('demo-canvas');
+    demoPts = [
+      { x: 80, y: 90, c: 0 }, { x: 115, y: 145, c: 0 }, { x: 70, y: 205, c: 0 },
+      { x: 240, y: 110, c: 1 }, { x: 205, y: 180, c: 1 }, { x: 260, y: 235, c: 1 }
+    ];
+    $('brush-0').addEventListener('click', () => setBrush(0));
+    $('brush-1').addEventListener('click', () => setBrush(1));
+    $('btn-treinar').addEventListener('click', treinarDemo);
+    $('btn-limpar').addEventListener('click', limparDemo);
+    const add = (clientX, clientY) => {
+      const r = cv.getBoundingClientRect();
+      const x = (clientX - r.left) * (cv.width / r.width);
+      const y = (clientY - r.top) * (cv.height / r.height);
+      if(x < 0 || y < 0 || x > cv.width || y > cv.height) return;
+      demoPts.push({ x, y, c: demoBrush });
+      desenharDemo(false);
+    };
+    cv.addEventListener('click', (e) => add(e.clientX, e.clientY));
+    cv.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0]; add(t.clientX, t.clientY);
+    }, { passive: false });
+    desenharDemo(false);
+  }
+
+  $('btn-demo').addEventListener('click', () => { mostrarTela('tela-demo'); initDemo(); });
+  $('btn-voltar-resultado').addEventListener('click', () => mostrarTela('tela-resultado'));
+  $('btn-refazer2').addEventListener('click', () => location.reload());
 
   /* ================= ENTRADA COM VIDA: efeito de digitação ================= */
   const FRASES_TW = [
